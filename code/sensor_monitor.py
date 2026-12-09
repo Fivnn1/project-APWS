@@ -21,9 +21,15 @@ def validasi_data_sensor(kelembapan_tanah, suhu, kelembapan_udara, level_air):
 
 # Fungsi untuk membuat simulasi data
 def simulasi_data():
-    # Untuk membuat nilai random
     tanah = random.randint(0, 100)
+<<<<<<< Updated upstream
     suhu = random.randuniform(10.0, 50.0)
     udara = random.randint(0, 100)
     air = random.choice("CUKUP", "CUKUP", "CUKUP", "KURANG")
     
+=======
+    suhu = round(random.uniform(10.0, 50.0), 1)
+    udara = random.randint(0, 100)
+    air = random.choice(["CUKUP", "CUKUP", "CUKUP", "KURANG"])
+    return tanah, suhu, udara, air
+>>>>>>> Stashed changes
