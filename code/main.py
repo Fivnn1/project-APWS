@@ -1,5 +1,3 @@
-<<<<<<< Updated upstream
-=======
 import time
 import datetime
 import auth_device
@@ -156,4 +154,3 @@ if __name__ == "__main__":
         else:
             print("Aplikasi dimatikan. Sampai jumpa!")
             break
->>>>>>> Stashed changes

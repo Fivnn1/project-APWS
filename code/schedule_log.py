@@ -1,5 +1,3 @@
-<<<<<<< Updated upstream
-=======
 import os
 import datetime
 
@@ -127,4 +125,3 @@ def menu_schedule_log():
             break
         else:
             print("Pilihan tidak valid!")
->>>>>>> Stashed changes
