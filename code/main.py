@@ -1,77 +1,156 @@
+import time
 import datetime
 import auth_device
-
 from sensor_monitor import simulasi_data, validasi_data_sensor
+from schedule_log import menu_schedule_log, tulis_log, durasi_maksimum
+
+
+def jalankan_pompa(nama_tanaman, pemicu, tanah_awal, air, target_tanah=None, durasi_target=None):
+    # Proteksi Dry-Run (mencegah pompa menyala saat air tandon kurang)
+    if air == "KURANG":
+        print("\n[PERINGATAN FAILSAFE] Air tandon berstatus KURANG!")
+        print("Pompa dibatalkan untuk mencegah kerusakan pompa (Dry-Run Protection).")
+        tulis_log(nama_tanaman, pemicu, 0, tanah_awal, tanah_awal, status="GAGAL (AIR KURANG)")
+        return
+
+    tanah_sekarang = tanah_awal
+    detik_berjalan = 0
+    batas_waktu = durasi_target if durasi_target is not None else durasi_maksimum
+
+    print(f"\n[POMPA AKTIF - {nama_tanaman} | {pemicu}] Menyiram... (Tekan Ctrl+C untuk berhenti darurat)")
+    try:
+        while detik_berjalan < batas_waktu:
+            if target_tanah is not None and tanah_sekarang >= target_tanah:
+                print(f"Target kelembapan maksimum ({target_tanah}%) telah tercapai!")
+                break
+
+            time.sleep(0.3)
+            detik_berjalan += 1
+            tanah_sekarang = min(100, tanah_sekarang + 3)
+            print(f"  Detik ke-{detik_berjalan:02d} | Kelembapan tanah: {tanah_sekarang}%")
+
+    except KeyboardInterrupt:
+        print("\n[STOP MANUAL] Penyiraman dihentikan oleh pengguna!")
+
+    print(f"[POMPA NONAKTIF] Selesai dalam {detik_berjalan} detik. Kelembapan akhir: {tanah_sekarang}%.")
+    tulis_log(nama_tanaman, pemicu, detik_berjalan, tanah_awal, tanah_sekarang, status="BERHASIL")
+
+
+def menu_watering_control():
+    while True:
+        profil = auth_device.get_profil_aktif()
+        nama_tanaman = profil["nama_tanaman"]
+        batas_min = profil["batas_min"]
+        batas_maks = profil["batas_maks"]
+
+        print("\n=== Menu Watering Control ===")
+        print(f"Profil Aktif : {nama_tanaman} (Target: {batas_min}% - {batas_maks}%)")
+        print("1. Penyiraman Otomatis (Cek Sensor & Ambang Batas)")
+        print("2. Penyiraman Manual (Siram Sekarang)")
+        print("0. Kembali ke Menu Utama")
+
+        pilih = input("Pilih mode penyiraman (1/2/0) : ").strip()
+
+        if pilih == "1":
+            t, s, u, a = simulasi_data()
+            print(f"\nPembacaan Sensor -> Tanah: {t}%, Suhu: {s}°C, Udara: {u}%, Air Tandon: {a}")
+
+            if t >= batas_min:
+                print(f"Kelembapan tanah ({t}%) masih cukup (>= {batas_min}%). Pompa tetap MATI.")
+            else:
+                print(f"Kelembapan tanah ({t}%) di bawah batas minimum ({batas_min}%). Memulai penyiraman otomatis...")
+                jalankan_pompa(nama_tanaman, "OTOMATIS", t, a, target_tanah=batas_maks)
+
+        elif pilih == "2":
+            t, s, u, a = simulasi_data()
+            print(f"\nKondisi Saat Ini -> Kelembapan Tanah: {t}%, Air Tandon: {a}")
+            try:
+                durasi = int(input(f"Masukkan durasi penyiraman manual (1-{durasi_maksimum} detik) : "))
+                if durasi < 1 or durasi > durasi_maksimum:
+                    print(f"[FAILSAFE] Durasi harus antara 1 hingga {durasi_maksimum} detik (Over-Watering Protection).")
+                else:
+                    jalankan_pompa(nama_tanaman, "MANUAL", t, a, durasi_target=durasi)
+            except ValueError:
+                print("Gagal: Durasi harus berupa angka!")
+
+        elif pilih == "0":
+            break
+        else:
+            print("Pilihan tidak valid!")
 
 
 def tampilkanBanner():
-    print("======================| Menu |======================\n")
+    profil = auth_device.get_profil_aktif()
+    print("\n======================| Menu |======================")
+    print(f"Akun Aktif   : {auth_device.user_aktif}")
+    print(f"Profil Aktif : {profil['nama_tanaman']} (Min: {profil['batas_min']}% | Maks: {profil['batas_maks']}%)")
+    print("-" * 52)
+    print("""Pilih menu :
+1. Watering Control
+2. Sensor Monitor
+3. Schedule & Log
+4. Kelola Profil Tanaman (Multi-Profil)
+0. Logout / Keluar""")
+    print("======================| APWS |======================")
 
-    print("""Selamat Datang di Aplikasi Penyiram Tanaman Otomatis
-
-    Pilih menu :
-    1. Watering Control
-    2. Schedule Log
-    3. Sensor Monitor
-    0. Keluar""")
-
-    print("\n======================| APWS |======================\n")
 
 def inputMenu():
-    pilih = input("Pilih  Menu (1/2/3/0) : ").strip()
+    pilih = input("Pilih Menu (1/2/3/4/0) : ").strip()
 
-
-    if(pilih == '1'):
-        print("Watering Control Menu")
+    if pilih == "1":
+        menu_watering_control()
         return True
 
-
-    elif(pilih == '2'):
-        print("Schedule Log")
-        return True
-
-    
-    elif(pilih == '3'):
-        print("Sensor Monitor")
+    elif pilih == "2":
+        profil = auth_device.get_profil_aktif()
+        print(f"\n=== Sensor Monitor ({profil['nama_tanaman']}) ===")
         waktu = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-        # 1. Jalankan simulasi dari sensor.py
         t, s, u, a = simulasi_data()
+        status_valid, pesan = validasi_data_sensor(t, s, u, a)
 
-        # 2. Masukkan hasil simulasi ke fungsi validasi dari sensor.py
-        pesan = validasi_data_sensor(t, s, u, a)
+        print(f"[{waktu}]")
+        print(f"  Kelembapan Tanah : {t}%")
+        print(f"  Suhu Udara       : {s}°C")
+        print(f"  Kelembapan Udara : {u}%")
+        print(f"  Level Air Tandon : {a}")
+        print(f"  Status Validasi  : {pesan}")
 
-        # 3. Tampilkan output ke terminal
-        print(f"[{waktu}] \nData Sensor:\n Tanah: {t}%, \nSuhu: {s}°C, \nUdara: {u}%, \nAir: {a}")
-        print(f"[[ Status Validasi: {pesan} ]]")
+        batas_min = profil["batas_min"]
+        if t < batas_min:
+            print(f"  [NOTIFIKASI] Tanah kering (< {batas_min}% untuk {profil['nama_tanaman']}), disarankan menyiram!")
+        if a == "KURANG":
+            print("  [NOTIFIKASI] Air tandon menipis, segera isi ulang tandon!")
         return True
 
-    
+    elif pilih == "3":
+        menu_schedule_log()
+        return True
+
+    elif pilih == "4":
+        auth_device.pengaturan_profil()
+        return True
+
     elif pilih == "0":
-        print("Keluar Aplikasi APWS")
+        auth_device.logout()
+        print("Logout berhasil. Kembali ke menu autentikasi...")
         return False
-       
-    
-    else:
-        print("input tidak valid, silahkan masukkan 1, 2, 3 atau 0")
-        return True
 
+    else:
+        print("Input tidak valid, silakan masukkan 1, 2, 3, 4, atau 0.")
+        return True
 
 
 if __name__ == "__main__":
+    while True:
+        if auth_device.auth_menu():
+            while True:
+                tampilkanBanner()
+                lanjut = inputMenu()
 
-        while True:
+                if not lanjut:
+                    break
 
-            if auth_device.auth_menu():
-                while True:
-                    tampilkanBanner()
-                    lanjut = inputMenu()
-
-                    if not lanjut:
-                        break
-
-                    input("\nTekan Enter untuk kembali ke Menu Utama...")
-
-            else:
-                print("Aplikasi dimatikan. Sampai jumpa!")
-                break
+                input("\nTekan Enter untuk melanjutkan...")
+        else:
+            print("Aplikasi dimatikan. Sampai jumpa!")
+            break
