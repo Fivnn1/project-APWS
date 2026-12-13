@@ -78,8 +78,13 @@ data_pengguna = muat_data_pengguna()
 
 def registrasi():
     print("\n=== Registrasi Akun ===")
+    print("Ketik 'kembali' untuk kembali ke menu utama")
     email = input("Masukkan Email : ").strip()
+    if email == 'kembali' :
+            return False
     kata_sandi = input("Masukkan Kata Sandi : ")
+    if kata_sandi == 'kembali' :
+            return False
 
     if "@" not in email or "." not in email:
         print("Gagal: Format email tidak valid!")
@@ -111,8 +116,13 @@ def registrasi():
 def login():
     global user_aktif
     print("\n=== Login Akun ===")
+    print("Ketik 'kembali' untuk kembali ke menu utama")
     email = input("Masukkan Email : ").strip()
+    if email == 'kembali' :
+        return False
     kata_sandi = input("Masukkan Kata Sandi : ")
+    if kata_sandi == 'kembali' :
+        return False
 
     if email not in data_pengguna:
         print("Gagal: Email tidak terdaftar!")
