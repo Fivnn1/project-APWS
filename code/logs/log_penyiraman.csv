@@ -1,5 +1,7 @@
-Waktu,Tanaman,Pemicu,Durasi (detik),Kelembapan Awal (%),Kelembapan Akhir (%),Status
-2026-12-13 12:03:10,Tanaman Umum,OTOMATIS,14,30,72,BERHASIL
-2026-12-13 12:03:35,Tanaman Umum,MANUAL,30,10,100,BERHASIL
-2026-12-13 13:37:13,Tanaman Umum,OTOMATIS,13,33,72,BERHASIL
-2026-12-13 13:37:49,Tanaman Umum,MANUAL,30,61,100,BERHASIL
+Email,Waktu,Tanaman,Pemicu,Durasi (detik),Kelembapan Awal (%),Kelembapan Akhir (%),Status
+hidayat@gmail.com,2026-12-13 17:33:35,Kelapa Gateball,MANUAL,10,94,100,BERHASIL
+taufik@gmail.com,2026-12-13 17:52:44,Tanaman Umum,OTOMATIS,0,21,21,GAGAL (AIR KURANG)
+taufik@gmail.com,2026-12-13 17:53:19,Tanaman Umum,OTOMATIS,11,39,72,BERHASIL
+fadil@gmail.com,2026-12-13 17:56:55,Tanaman Umum,OTOMATIS,11,38,71,BERHASIL
+fadil@gmail.com,2026-12-13 17:57:04,Tanaman Umum,MANUAL,0,57,57,GAGAL (AIR KURANG)
+fadil@gmail.com,2026-12-13 17:57:26,Tanaman Umum,MANUAL,5,29,44,BERHASIL

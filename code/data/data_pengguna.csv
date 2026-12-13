@@ -2,3 +2,4 @@ email,password,profil_aktif_idx,profil_tanaman
 radityahutama@gmail.com,e76c51cf994063c5cf4cf26c282dee27ea5a890c7e38c409c4057cc333924514,1,"[{""nama_tanaman"": ""Tanaman Umum"", ""batas_min"": 40, ""batas_maks"": 70}, {""nama_tanaman"": ""Gijerah"", ""batas_min"": 0, ""batas_maks"": 100}]"
 taufik@gmail.com,8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92,0,"[{""nama_tanaman"": ""Tanaman Umum"", ""batas_min"": 40, ""batas_maks"": 70}]"
 hidayat@gmail.com,8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92,0,"[{""nama_tanaman"": ""Kelapa Gateball"", ""batas_min"": 20, ""batas_maks"": 90}]"
+fadil@gmail.com,341c3dabb062eed58733ecb311fa446aa08e220a59fef91a61b4bae8f25f6064,0,"[{""nama_tanaman"": ""Tanaman Umum"", ""batas_min"": 40, ""batas_maks"": 70}]"

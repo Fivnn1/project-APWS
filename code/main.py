@@ -10,7 +10,7 @@ def jalankan_pompa(nama_tanaman, pemicu, tanah_awal, air, target_tanah=None, dur
     if air == "KURANG":
         print("\n[PERINGATAN FAILSAFE] Air tandon berstatus KURANG!")
         print("Pompa dibatalkan untuk mencegah kerusakan pompa (Dry-Run Protection).")
-        tulis_log(nama_tanaman, pemicu, 0, tanah_awal, tanah_awal, status="GAGAL (AIR KURANG)")
+        tulis_log(auth_device.user_aktif, nama_tanaman, pemicu, 0, tanah_awal, tanah_awal, status="GAGAL (AIR KURANG)")
         return
 
     tanah_sekarang = tanah_awal
@@ -33,7 +33,7 @@ def jalankan_pompa(nama_tanaman, pemicu, tanah_awal, air, target_tanah=None, dur
         print("\n[STOP MANUAL] Penyiraman dihentikan oleh pengguna!")
 
     print(f"[POMPA NONAKTIF] Selesai dalam {detik_berjalan} detik. Kelembapan akhir: {tanah_sekarang}%.")
-    tulis_log(nama_tanaman, pemicu, detik_berjalan, tanah_awal, tanah_sekarang, status="BERHASIL")
+    tulis_log(auth_device.user_aktif, nama_tanaman, pemicu, detik_berjalan, tanah_awal, tanah_sekarang, status="BERHASIL")
 
 
 def menu_watering_control():

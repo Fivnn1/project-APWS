@@ -1,6 +1,8 @@
 import os
 import datetime
 
+import auth_device
+
 # ===================== KONFIGURASI & DATA =====================
 
 data_jadwal = []
@@ -81,7 +83,7 @@ def hapus_jadwal():
 
 # ===================== RIWAYAT / LOGGING =====================
 
-def tulis_log(nama_tanaman, pemicu, durasi, kelembapan_awal, kelembapan_akhir, status="BERHASIL"):
+def tulis_log(user_aktif,nama_tanaman, pemicu, durasi, kelembapan_awal, kelembapan_akhir, status="BERHASIL"):
     """Catat satu aktivitas penyiraman ke file CSV."""
     os.makedirs("logs", exist_ok=True)
     file_baru = not os.path.exists(file_log) or os.path.getsize(file_log) == 0
@@ -90,47 +92,60 @@ def tulis_log(nama_tanaman, pemicu, durasi, kelembapan_awal, kelembapan_akhir, s
     with open(file_log, "a", encoding="utf-8") as file:
         if file_baru:
             file.write(
-                "Waktu,Tanaman,Pemicu,Durasi (detik),"
+                "Email,Waktu,Tanaman,Pemicu,Durasi (detik)," #menambahkan email
                 "Kelembapan Awal (%),Kelembapan Akhir (%),Status\n"
             )
         file.write(
-            f"{waktu},{nama_tanaman},{pemicu},{durasi},"
+            f"{user_aktif},{waktu},{nama_tanaman},{pemicu},{durasi},"
             f"{kelembapan_awal},{kelembapan_akhir},{status}\n"
         )
 
 
-def baca_log():
+def baca_log(user_aktif=None):
     """Baca isi file CSV log sebagai list of list."""
     daftar_log = []
     try:
         with open(file_log, "r", encoding="utf-8") as file:
-            for baris in file:
+            for i, baris in enumerate(file):
                 baris = baris.strip()
-                if baris != "":
-                    daftar_log.append(baris.split(","))
+                # if baris != "":
+                    # daftar_log.append(baris.split(","))
+                if baris == "" or i == 0:
+                    continue
+
+                kolom = baris.split(",")
+                if user_aktif is None or kolom[0] == user_aktif:
+                    daftar_log.append(kolom)
+
     except FileNotFoundError:
         pass
     return daftar_log
 
 
-def tampilkan_log():
+def tampilkan_log(user_aktif):
     """Tampilkan riwayat penyiraman dari file CSV log."""
     print("\n=== Riwayat Aktivitas Penyiraman ===")
-    daftar_log = baca_log()
-    if len(daftar_log) <= 1:
+    daftar_log = baca_log(user_aktif)
+    if len(daftar_log) == 0: # tidak <= 0
         print("Belum ada riwayat penyiraman tercatat.")
         return
 
-    for i, log in enumerate(daftar_log[1:], start=1):
-        if len(log) >= 7:
+    # for i, log in enumerate(daftar_log[1:], start=1):
+    for i, log in enumerate(daftar_log, start=1):
+        # if len(log) >= 7:
+        if len(log) >= 8:
+
+            # DIGESER KE KANAN KARENA INDEX 0 JADI EMAIL
+
             print(
-                f"{i}. [{log[0]}] {log[1]} | {log[2]} | {log[3]} dtk | "
-                f"Tanah: {log[4]}% -> {log[5]}% | {log[6]}"
+                f"{i}. [{log[1]}] {log[2]} | {log[3]} | {log[4]} dtk | "
+                f"Tanah: {log[5]}% -> {log[6]}% | {log[7]}"
             )
-        elif len(log) >= 6:
+        # elif len(log) >= 6:
+        elif len(log) >= 7:
             print(
-                f"{i}. [{log[0]}] {log[1]} | {log[2]} dtk | "
-                f"Tanah: {log[3]}% -> {log[4]}% | {log[5]}"
+                f"{i}. [{log[1]}] {log[2]} | {log[3]} dtk | "
+                f"Tanah: {log[4]}% -> {log[5]}% | {log[6]}"
             )
 
 
@@ -161,7 +176,7 @@ def menu_schedule_log():
         elif pilih == "3":
             hapus_jadwal()
         elif pilih == "4":
-            tampilkan_log()
+            tampilkan_log(auth_device.user_aktif)
         elif pilih == "0":
             break
         else:
