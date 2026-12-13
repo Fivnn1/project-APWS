@@ -82,6 +82,7 @@ def registrasi():
     email = input("Masukkan Email : ").strip()
     if email == 'kembali' :
             return False
+    print("\nKata sandi minimal 6 karakter")
     kata_sandi = input("Masukkan Kata Sandi : ")
     if kata_sandi == 'kembali' :
             return False
