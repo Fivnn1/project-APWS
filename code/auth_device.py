@@ -4,6 +4,7 @@ import json
 import hashlib
 
 file_pengguna = "data/data_pengguna.csv"
+maks_profil_aktif = 5
 user_aktif = None
 
 
@@ -35,12 +36,14 @@ def muat_data_pengguna():
                     ]
 
                 try:
-                    aktif_idx = int(row.get("profil_aktif_idx", 0))
-                except ValueError:
-                    aktif_idx = 0
+                    raw_aktif = json.loads(row.get("profil_aktif_idx", "0"))
+                    aktif_idx = [raw_aktif] if isinstance(raw_aktif, int) else raw_aktif
+                except (json.JSONDecodeError, TypeError):
+                    aktif_idx = [0]
 
-                if aktif_idx < 0 or aktif_idx >= len(profil_tanaman):
-                    aktif_idx = 0
+                aktif_idx = sorted(
+                    {i for i in aktif_idx if isinstance(i, int) and 0 <= i < len(profil_tanaman)}
+                )[:maks_profil_aktif] or [0]
 
                 hasil[email] = {
                     "password": row.get("password", ""),
@@ -67,7 +70,7 @@ def simpan_data_pengguna():
             writer.writerow({
                 "email": email,
                 "password": info["password"],
-                "profil_aktif_idx": info["profil_aktif_idx"],
+                "profil_aktif_idx": json.dumps(info["profil_aktif_idx"]),
                 "profil_tanaman": json.dumps(info["profil_tanaman"])
             })
 
@@ -80,12 +83,12 @@ def registrasi():
     print("\n=== Registrasi Akun ===")
     print("Ketik 'kembali' untuk kembali ke menu utama")
     email = input("Masukkan Email : ").strip()
-    if email == 'kembali' :
-            return False
+    if email == 'kembali':
+        return False
     print("\nKata sandi minimal 6 karakter")
     kata_sandi = input("Masukkan Kata Sandi : ")
-    if kata_sandi == 'kembali' :
-            return False
+    if kata_sandi == 'kembali':
+        return False
 
     if "@" not in email or "." not in email:
         print("Gagal: Format email tidak valid!")
@@ -108,7 +111,7 @@ def registrasi():
                 "batas_maks": 70
             }
         ],
-        "profil_aktif_idx": 0
+        "profil_aktif_idx": [0]
     }
     simpan_data_pengguna()
     print(f"Registrasi berhasil! Data akun tersimpan di '{file_pengguna}'. Silakan login.")
@@ -119,10 +122,10 @@ def login():
     print("\n=== Login Akun ===")
     print("Ketik 'kembali' untuk kembali ke menu utama")
     email = input("Masukkan Email : ").strip()
-    if email == 'kembali' :
+    if email == 'kembali':
         return False
     kata_sandi = input("Masukkan Kata Sandi : ")
-    if kata_sandi == 'kembali' :
+    if kata_sandi == 'kembali':
         return False
 
     if email not in data_pengguna:
@@ -131,9 +134,10 @@ def login():
 
     if data_pengguna[email]["password"] == hash_password(kata_sandi):
         user_aktif = email
-        profil = get_profil_aktif()
+        daftar_aktif = get_profil_aktif()
+        ringkasan = ", ".join(f"{p['nama_tanaman']} ({p['batas_min']}%-{p['batas_maks']}%)" for p in daftar_aktif)
         print(f"Login berhasil! Selamat datang, {email}.")
-        print(f"Profil tanaman aktif saat ini: {profil['nama_tanaman']} ({profil['batas_min']}% - {profil['batas_maks']}%)")
+        print(f"Profil aktif ({len(daftar_aktif)}/{maks_profil_aktif}): {ringkasan}")
         return True
     else:
         print("Gagal: Kata sandi salah!")
@@ -147,10 +151,9 @@ def logout():
 
 def get_profil_aktif():
     if user_aktif is None or user_aktif not in data_pengguna:
-        return {"nama_tanaman": "Tanaman Umum", "batas_min": 40, "batas_maks": 70}
+        return [{"nama_tanaman": "Tanaman Umum", "batas_min": 40, "batas_maks": 70}]
     akun = data_pengguna[user_aktif]
-    idx = akun["profil_aktif_idx"]
-    return akun["profil_tanaman"][idx]
+    return [akun["profil_tanaman"][i] for i in akun["profil_aktif_idx"] if 0 <= i < len(akun["profil_tanaman"])]
 
 
 def tampilkan_daftar_profil():
@@ -158,9 +161,9 @@ def tampilkan_daftar_profil():
     daftar = akun["profil_tanaman"]
     aktif_idx = akun["profil_aktif_idx"]
 
-    print(f"\n=== Daftar Profil Tanaman ({user_aktif}) ===")
+    print(f"\n=== Daftar Profil Tanaman ({user_aktif} | Aktif: {len(aktif_idx)}/{maks_profil_aktif}) ===")
     for i, profil in enumerate(daftar):
-        status = " [AKTIF]" if i == aktif_idx else ""
+        status = " [AKTIF]" if i in aktif_idx else ""
         print(f"{i + 1}. {profil['nama_tanaman']} | Min: {profil['batas_min']}% - Maks: {profil['batas_maks']}%{status}")
 
 
@@ -168,7 +171,7 @@ def pengaturan_profil():
     while True:
         tampilkan_daftar_profil()
         print("-" * 50)
-        print("1. Pilih / Ganti Profil Tanaman Aktif")
+        print(f"1. Aktifkan / Nonaktifkan Profil (Maks {maks_profil_aktif} Aktif)")
         print("2. Tambah Profil Tanaman Baru")
         print("3. Edit Profil Tanaman")
         print("4. Hapus Profil Tanaman")
@@ -176,21 +179,30 @@ def pengaturan_profil():
 
         akun = data_pengguna[user_aktif]
         daftar = akun["profil_tanaman"]
+        aktif_idx = akun["profil_aktif_idx"]
 
         pilih = input("Pilih menu (1/2/3/4/0) : ").strip()
 
         if pilih == "1":
-            try:
-                nomor = int(input("Masukkan nomor profil yang ingin diaktifkan : "))
-                if 1 <= nomor <= len(daftar):
-                    akun["profil_aktif_idx"] = nomor - 1
-                    simpan_data_pengguna()
-                    profil = get_profil_aktif()
-                    print(f"Profil '{profil['nama_tanaman']}' sekarang aktif!")
+            for item in input("Nomor profil (pisah koma jika >1, misal 1,2) : ").split(","):
+                if not item.strip().isdigit():
+                    continue
+                idx = int(item.strip()) - 1
+                if not (0 <= idx < len(daftar)):
+                    print(f"Nomor profil '{idx + 1}' tidak ditemukan.")
+                elif idx in aktif_idx:
+                    if len(aktif_idx) <= 1:
+                        print("Gagal: Minimal 1 profil harus tetap aktif!")
+                    else:
+                        aktif_idx.remove(idx)
+                        print(f"Profil '{daftar[idx]['nama_tanaman']}' dinonaktifkan.")
+                elif len(aktif_idx) >= maks_profil_aktif:
+                    print(f"Gagal: Maksimal {maks_profil_aktif} profil aktif bersamaan!")
                 else:
-                    print("Nomor profil tidak ditemukan.")
-            except ValueError:
-                print("Gagal: Input harus berupa angka!")
+                    aktif_idx.append(idx)
+                    aktif_idx.sort()
+                    print(f"Profil '{daftar[idx]['nama_tanaman']}' diaktifkan!")
+            simpan_data_pengguna()
 
         elif pilih == "2":
             nama_baru = input("Masukkan nama tanaman baru : ").strip()
@@ -206,9 +218,11 @@ def pengaturan_profil():
                         "batas_min": min_baru,
                         "batas_maks": maks_baru
                     })
-                    aktifkan = input("Langsung aktifkan profil ini? (y/n) : ").strip().lower()
-                    if aktifkan == "y":
-                        akun["profil_aktif_idx"] = len(daftar) - 1
+                    if input("Langsung aktifkan profil ini juga? (y/n) : ").strip().lower() == "y":
+                        if len(aktif_idx) >= maks_profil_aktif:
+                            print(f"Profil ditambahkan, tapi batas maksimal {maks_profil_aktif} profil aktif sudah penuh.")
+                        else:
+                            aktif_idx.append(len(daftar) - 1)
                     simpan_data_pengguna()
                     print(f"Profil '{nama_baru}' berhasil ditambahkan!")
                 else:
@@ -248,12 +262,10 @@ def pengaturan_profil():
                 if 1 <= nomor <= len(daftar):
                     idx_hapus = nomor - 1
                     terhapus = daftar.pop(idx_hapus)
-
-                    if idx_hapus == akun["profil_aktif_idx"]:
-                        akun["profil_aktif_idx"] = 0
-                    elif idx_hapus < akun["profil_aktif_idx"]:
-                        akun["profil_aktif_idx"] -= 1
-
+                    akun["profil_aktif_idx"] = [
+                        i - 1 if i > idx_hapus else i
+                        for i in aktif_idx if i != idx_hapus
+                    ] or [0]
                     simpan_data_pengguna()
                     print(f"Profil '{terhapus['nama_tanaman']}' berhasil dihapus.")
                 else:
