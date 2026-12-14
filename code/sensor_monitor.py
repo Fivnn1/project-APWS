@@ -11,7 +11,7 @@ opsi_level_air = ["CUKUP", "KURANG"]
 def validasi_data_sensor(kelembapan_tanah, suhu, kelembapan_udara, level_air):
     if type(kelembapan_tanah) not in (int, float):
         return False, "Data kelembapan tanah harus berupa angka!"
-    if kelembapan_tanah < rentang_kelembapan_tanah[0] or kelembapan_tanah > rentang_kelembapan_tanah[0]:
+    if kelembapan_tanah < rentang_kelembapan_tanah[0] or kelembapan_tanah > rentang_kelembapan_tanah[1]:
         return False, "Data kelembapan tanah tidak valid!"
     
     if type(suhu) not in (int, float):
@@ -23,6 +23,11 @@ def validasi_data_sensor(kelembapan_tanah, suhu, kelembapan_udara, level_air):
         return False, "Data kelembapan udara harus berupa angka!"
     if kelembapan_udara < rentang_kelembapan_udara[0] or kelembapan_udara > rentang_kelembapan_udara[1]:
         return False, "Data kelembapan udara tidak valid!"
+    
+    if type(level_air) != str:
+        return False, "Data level air harus berupa kata!"
+    if level_air not in (opsi_level_air):
+        return False, "Data level air tidak valid!"
     
     return True, "Data sensor valid."
 

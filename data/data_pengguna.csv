@@ -1,2 +1,5 @@
 email,password,profil_aktif_idx,profil_tanaman
-test@gmail.com,8bb0cf6eb9b17d0f7d22b456f121257dc1254e1f01665370476383ea776df414,0,"[{""nama_tanaman"": ""Tanaman Umum"", ""batas_min"": 40, ""batas_maks"": 70}]"
+test@gmail.com,8bb0cf6eb9b17d0f7d22b456f121257dc1254e1f01665370476383ea776df414,0,Tanaman Umum|40|70
+fian@gmail.com,ed6dcd9c3054edf23a0e23a682642c05360267c6a43befb6082a6118bfbc16c4,1,Tanaman Umum|40|70;Apel|40|70
+riwayat@gmail.com,2ae1ddb552df72ceb97d67e8b521086b2a1ac90d663fd44f3dc5256f7055a7a5,0,Tanaman Umum|40|70
+demo@gmail.com,8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92,0,Mangga|40|80

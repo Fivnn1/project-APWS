@@ -43,7 +43,7 @@ def menu_watering_control():
         for i, p in enumerate(daftar_aktif, start=1):
             print(f"  {i}. {p['nama_tanaman']} (Target: {p['batas_min']}% - {p['batas_maks']}%)")
         print("1. Penyiraman Otomatis (Cek Sensor & Ambang Batas)")
-        print("2. Penyiraman Manual (Siram Sekarang)")
+        print("2. Penyiraman Manual (Siram Semua Profil Aktif)")
         print("0. Kembali ke Menu Utama")
 
         pilih = input("Pilih mode penyiraman (1/2/0) : ").strip()
@@ -60,25 +60,17 @@ def menu_watering_control():
                     jalankan_pompa(nama, "OTOMATIS", t, a, target_tanah=b_maks)
 
         elif pilih == "2":
-            target = daftar_aktif
             try:
-                if len(daftar_aktif) > 1:
-                    no = int(input("Pilih nomor profil (0 untuk semua profil aktif) : "))
-                    if 1 <= no <= len(daftar_aktif):
-                        target = [daftar_aktif[no - 1]]
-                    elif no != 0:
-                        print("Nomor profil tidak valid!")
-                        continue
                 durasi = int(input(f"Masukkan durasi penyiraman manual (1-{durasi_maksimum} detik) : "))
                 if durasi < 1 or durasi > durasi_maksimum:
                     print(f"[FAILSAFE] Durasi harus antara 1 hingga {durasi_maksimum} detik (Over-Watering Protection).")
                 else:
-                    for p in target:
+                    for p in daftar_aktif:
                         t, s, u, a = simulasi_data()
                         print(f"\n[{p['nama_tanaman']}] Kelembapan Tanah: {t}%, Air Tandon: {a}")
                         jalankan_pompa(p["nama_tanaman"], "MANUAL", t, a, durasi_target=durasi)
             except ValueError:
-                print("Gagal: Input harus berupa angka!")
+                print("Gagal: Durasi harus berupa angka!")
 
         elif pilih == "0":
             break
