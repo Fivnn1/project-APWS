@@ -8,7 +8,7 @@ from schedule_log import menu_schedule_log, tulis_log, durasi_maksimum
 def jalankan_pompa(nama_tanaman, pemicu, tanah_awal, air, target_tanah=None, durasi_target=None):
     # Proteksi Dry-Run (mencegah pompa menyala saat air tandon kurang)
     if air == "KURANG":
-        print("\n[PERINGATAN FAILSAFE] Air tandon berstatus KURANG!")
+        print(f"\n[PERINGATAN FAILSAFE - {nama_tanaman}] Air tandon berstatus KURANG!")
         print("Pompa dibatalkan untuk mencegah kerusakan pompa (Dry-Run Protection).")
         tulis_log(auth_device.user_aktif, nama_tanaman, pemicu, 0, tanah_awal, tanah_awal, status="GAGAL (AIR KURANG)")
         return
@@ -38,13 +38,10 @@ def jalankan_pompa(nama_tanaman, pemicu, tanah_awal, air, target_tanah=None, dur
 
 def menu_watering_control():
     while True:
-        profil = auth_device.get_profil_aktif()
-        nama_tanaman = profil["nama_tanaman"]
-        batas_min = profil["batas_min"]
-        batas_maks = profil["batas_maks"]
-
-        print("\n=== Menu Watering Control ===")
-        print(f"Profil Aktif : {nama_tanaman} (Target: {batas_min}% - {batas_maks}%)")
+        daftar_aktif = auth_device.get_profil_aktif()
+        print(f"\n=== Menu Watering Control (Aktif: {len(daftar_aktif)}) ===")
+        for i, p in enumerate(daftar_aktif, start=1):
+            print(f"  {i}. {p['nama_tanaman']} (Target: {p['batas_min']}% - {p['batas_maks']}%)")
         print("1. Penyiraman Otomatis (Cek Sensor & Ambang Batas)")
         print("2. Penyiraman Manual (Siram Sekarang)")
         print("0. Kembali ke Menu Utama")
@@ -52,26 +49,36 @@ def menu_watering_control():
         pilih = input("Pilih mode penyiraman (1/2/0) : ").strip()
 
         if pilih == "1":
-            t, s, u, a = simulasi_data()
-            print(f"\nPembacaan Sensor -> Tanah: {t}%, Suhu: {s}°C, Udara: {u}%, Air Tandon: {a}")
-
-            if t >= batas_min:
-                print(f"Kelembapan tanah ({t}%) masih cukup (>= {batas_min}%). Pompa tetap MATI.")
-            else:
-                print(f"Kelembapan tanah ({t}%) di bawah batas minimum ({batas_min}%). Memulai penyiraman otomatis...")
-                jalankan_pompa(nama_tanaman, "OTOMATIS", t, a, target_tanah=batas_maks)
+            for p in daftar_aktif:
+                nama, b_min, b_maks = p["nama_tanaman"], p["batas_min"], p["batas_maks"]
+                t, s, u, a = simulasi_data()
+                print(f"\n[{nama}] Sensor -> Tanah: {t}%, Suhu: {s}°C, Udara: {u}%, Air Tandon: {a}")
+                if t >= b_min:
+                    print(f"Kelembapan tanah ({t}%) masih cukup (>= {b_min}%). Pompa tetap MATI.")
+                else:
+                    print(f"Kelembapan tanah ({t}%) di bawah batas minimum ({b_min}%). Memulai penyiraman otomatis...")
+                    jalankan_pompa(nama, "OTOMATIS", t, a, target_tanah=b_maks)
 
         elif pilih == "2":
-            t, s, u, a = simulasi_data()
-            print(f"\nKondisi Saat Ini -> Kelembapan Tanah: {t}%, Air Tandon: {a}")
+            target = daftar_aktif
             try:
+                if len(daftar_aktif) > 1:
+                    no = int(input("Pilih nomor profil (0 untuk semua profil aktif) : "))
+                    if 1 <= no <= len(daftar_aktif):
+                        target = [daftar_aktif[no - 1]]
+                    elif no != 0:
+                        print("Nomor profil tidak valid!")
+                        continue
                 durasi = int(input(f"Masukkan durasi penyiraman manual (1-{durasi_maksimum} detik) : "))
                 if durasi < 1 or durasi > durasi_maksimum:
                     print(f"[FAILSAFE] Durasi harus antara 1 hingga {durasi_maksimum} detik (Over-Watering Protection).")
                 else:
-                    jalankan_pompa(nama_tanaman, "MANUAL", t, a, durasi_target=durasi)
+                    for p in target:
+                        t, s, u, a = simulasi_data()
+                        print(f"\n[{p['nama_tanaman']}] Kelembapan Tanah: {t}%, Air Tandon: {a}")
+                        jalankan_pompa(p["nama_tanaman"], "MANUAL", t, a, durasi_target=durasi)
             except ValueError:
-                print("Gagal: Durasi harus berupa angka!")
+                print("Gagal: Input harus berupa angka!")
 
         elif pilih == "0":
             break
@@ -80,10 +87,12 @@ def menu_watering_control():
 
 
 def tampilkanBanner():
-    profil = auth_device.get_profil_aktif()
+    daftar_aktif = auth_device.get_profil_aktif()
     print("\n======================| Menu |======================")
     print(f"Akun Aktif   : {auth_device.user_aktif}")
-    print(f"Profil Aktif : {profil['nama_tanaman']} (Min: {profil['batas_min']}% | Maks: {profil['batas_maks']}%)")
+    print(f"Profil Aktif ({len(daftar_aktif)}):")
+    for p in daftar_aktif:
+        print(f"  - {p['nama_tanaman']} (Min: {p['batas_min']}% | Maks: {p['batas_maks']}%)")
     print("-" * 52)
     print("""Pilih menu :
 1. Watering Control
@@ -102,24 +111,19 @@ def inputMenu():
         return True
 
     elif pilih == "2":
-        profil = auth_device.get_profil_aktif()
-        print(f"\n=== Sensor Monitor ({profil['nama_tanaman']}) ===")
+        daftar_aktif = auth_device.get_profil_aktif()
         waktu = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        t, s, u, a = simulasi_data()
-        status_valid, pesan = validasi_data_sensor(t, s, u, a)
-
-        print(f"[{waktu}]")
-        print(f"  Kelembapan Tanah : {t}%")
-        print(f"  Suhu Udara       : {s}°C")
-        print(f"  Kelembapan Udara : {u}%")
-        print(f"  Level Air Tandon : {a}")
-        print(f"  Status Validasi  : {pesan}")
-
-        batas_min = profil["batas_min"]
-        if t < batas_min:
-            print(f"  [NOTIFIKASI] Tanah kering (< {batas_min}% untuk {profil['nama_tanaman']}), disarankan menyiram!")
-        if a == "KURANG":
-            print("  [NOTIFIKASI] Air tandon menipis, segera isi ulang tandon!")
+        print(f"\n=== Sensor Monitor ({len(daftar_aktif)} Profil Aktif) [{waktu}] ===")
+        for p in daftar_aktif:
+            t, s, u, a = simulasi_data()
+            _, pesan = validasi_data_sensor(t, s, u, a)
+            print(f"\n--- {p['nama_tanaman']} (Target: {p['batas_min']}% - {p['batas_maks']}%) ---")
+            print(f"  Kelembapan Tanah : {t}% | Suhu: {s}°C | Udara: {u}% | Air Tandon: {a}")
+            print(f"  Status Validasi  : {pesan}")
+            if t < p["batas_min"]:
+                print(f"  [NOTIFIKASI] Tanah kering (< {p['batas_min']}% untuk {p['nama_tanaman']}), disarankan menyiram!")
+            if a == "KURANG":
+                print("  [NOTIFIKASI] Air tandon menipis, segera isi ulang tandon!")
         return True
 
     elif pilih == "3":
