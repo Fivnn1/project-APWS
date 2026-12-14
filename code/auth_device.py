@@ -165,7 +165,10 @@ def pengaturan_profil():
         tampilkan_daftar_profil()
         print("-" * 50)
         print(f"1. Aktifkan / Nonaktifkan Profil (Maks {maks_profil_aktif} Aktif)")
-        print("2. Tambah Profil   3. Edit Profil   4. Hapus Profil   0. Kembali")
+        print("2. Tambah Profil")   
+        print("3. Edit Profil")
+        print("4. Hapus Profil")
+        print("0. Kembali")
 
         akun = data_pengguna[user_aktif]
         daftar = akun["profil_tanaman"]
